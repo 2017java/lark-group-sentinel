@@ -16,15 +16,28 @@
            (event)     (Agent)     (im send)    (doc/base)
 ```
 
+## 两种监控模式
+
+本 Skill 支持两种监控模式，按需选择：
+
+| 模式 | 实时性 | 身份 | 是否需要机器人入群 |
+|------|--------|------|------------------|
+| **实时监控** | 毫秒级 | bot | ✅ 必须 |
+| **定时批量分析** | 按调度频率 | user | ❌ 不需要，用户在群里即可 |
+
+**实时监控**：通过 WebSocket 长连接接收消息，机器人必须被拉入目标群。适合需要即时响应的场景。
+
+**定时批量分析**：通过 REST API 拉取历史消息，只需用户身份在群里即可。适合定期生成报告、事后复盘等场景。
+
 ## 前置条件
 
 1. 安装 lark-cli：`npm install -g @larksuite/cli`
 2. 安装本 Skill：`npx skills add <your-github-username>/lark-group-sentinel -g -y`
 3. 在[飞书开放平台](https://open.feishu.cn)完成应用配置：
-   - 事件与回调 → 订阅方式 → 选择「使用长连接接收事件」
-   - 添加事件：`im.message.receive_v1`
+   - 事件与回调 → 订阅方式 → 选择「使用长连接接收事件」（实时监控需要）
+   - 添加事件：`im.message.receive_v1`（实时监控需要）
    - 开通权限：`im:message:receive_as_bot`、`im:message`、`im:chat:read`、`im:message:readonly`
-4. 将机器人拉入目标监控群
+4. **实时监控模式**：将机器人拉入目标监控群
 5. 完成认证：`lark-cli config init` → `lark-cli auth login --recommend`
 
 ## 快速开始
@@ -143,6 +156,22 @@ lark-group-sentinel/
 | 产品问题 | 崩溃、卡顿、闪退、bug | 🟠 高 |
 | 服务投诉 | 退款、投诉、差评、维权 | 🔴 紧急 |
 | 舆情风险 | 爆料、内幕、曝光、媒体 | 🔴 紧急 |
+
+**以上关键词仅为示例，用户可完全自定义。** 修改方式：
+
+1. **通过 AI Agent 配置**：在对话中告诉 Agent 你的关键词列表，例如：
+   > 「帮我监控这些关键词：竞品A、竞品B、服务器宕机、数据丢失」
+
+2. **修改管道脚本**：在 `完整管道示例` 的脚本中定义：
+   ```bash
+   KEYWORDS="竞品A,竞品B,服务器宕机,数据丢失"
+   # 在管道中用 grep 或 jq 匹配
+   echo "$content" | grep -qE "$(echo $KEYWORDS | tr ',' '|')" && echo "命中关键词"
+   ```
+
+3. **修改 SKILL.md**：直接编辑 `SKILL.md` 中的关键词列表，让 AI Agent 按你的定义执行。
+
+同理，**情绪阈值、话题分类、预警规则**都可以自定义，详见 `references/lark-group-sentinel-analysis.md`。
 
 ### 话题聚类
 
